@@ -64,7 +64,7 @@ export default async function HomePage() {
                 className="rounded-2xl bg-white/5 p-8 ring-1 ring-white/10"
               >
                 <p className="text-sm font-bold uppercase tracking-wider text-secondary">
-                  {formatWebsiteEventMonth(event.starts_at)}
+                  {formatWebsiteEventMonth(event.starts_at, event.timing_label)}
                 </p>
                 <h3 className="mt-2 text-2xl font-bold text-surface">
                   {event.name}

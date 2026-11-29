@@ -1,3 +1,4 @@
+import { PitchReview } from "@/components/admin/pitch-review";
 import { OrderSummary } from "@/components/admin/order-summary";
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
@@ -61,7 +62,8 @@ export default async function AdminRegistrationApplicationPage({ params, searchP
 
   return (
     <div className="flex flex-col gap-8">
-      <OrderSummary value={detail.application.order_snapshot} />
+      <OrderSummary value={detail.application.settled_order_snapshot ?? detail.application.order_snapshot} />
+      {detail.campaign.slug === "student-connect-2027" ? <PitchReview application={detail.application} /> : null}
       <SectionHeader
         eyebrow="Søknad"
         title={detail.application.company_name}
@@ -225,14 +227,14 @@ export default async function AdminRegistrationApplicationPage({ params, searchP
                 Approved package
                 <Select name="approvedPackageId" required defaultValue={defaultPackageId}>
                   <option value="">Velg pakke</option>
-                  {detail.packages.map((pkg) => (
+                  {detail.packages.filter(pkg => detail.campaign.slug !== "student-connect-2027" || pkg.id === defaultPackageId).map((pkg) => (
                     <option key={pkg.id} value={pkg.id}>
                       {pkg.public_name} {pkg.mapped_package ? `(${pkg.mapped_package})` : "(manual)"}
                     </option>
                   ))}
                 </Select>
               </label>
-              <label className="text-sm font-semibold text-primary">
+              {detail.campaign.stand_selection_enabled !== false ? <label className="text-sm font-semibold text-primary">
                 Approved stand
                 <Select name="approvedStandId" defaultValue={defaultStandId}>
                   <option value="">Ingen stand</option>
@@ -243,6 +245,7 @@ export default async function AdminRegistrationApplicationPage({ params, searchP
                   ))}
                 </Select>
               </label>
+              : null}
               <Button type="submit">Godkjenn søknad</Button>
             </form>
           </Card>
@@ -265,7 +268,7 @@ export default async function AdminRegistrationApplicationPage({ params, searchP
         </section>
       ) : null}
 
-      {detail.application.status === "approved" ? (
+      {detail.application.status === "approved" && detail.campaign.stand_selection_enabled !== false ? (
         <Card className="grid gap-4">
           <div>
             <h3 className="text-lg font-bold text-primary">Endre standpakke og standplass</h3>

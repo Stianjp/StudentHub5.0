@@ -1,3 +1,5 @@
+import { formatEventTiming } from "@/lib/event-dates";
+import { isCampaignOpen } from "@/lib/event-registration";
 import Link from "next/link";
 import { getPublicRegistrationCopy } from "@/lib/event-registration-copy";
 import { listPublicRegistrationCampaigns } from "@/lib/event-registration";
@@ -34,7 +36,7 @@ export default async function EventRegisterLandingPage() {
         {/* Campaign cards */}
         <section>
           <h2 className="mb-4 text-sm font-bold uppercase tracking-widest text-[#6d28d9]">
-            Open registrations
+            Upcoming events and registrations
           </h2>
           {campaigns.length === 0 ? (
             <div className="rounded-2xl border border-gray-200 bg-white px-6 py-8 shadow-sm">
@@ -76,10 +78,10 @@ export default async function EventRegisterLandingPage() {
                       </p>
                       <div className="flex items-center justify-between gap-3 text-xs font-semibold text-[#140249]/70">
                         <span>
-                          {new Date(campaign.event.starts_at).toLocaleDateString("nb-NO")}
+                          {formatEventTiming(campaign.event.starts_at, campaign.event.timing_label)}
                         </span>
                         <span className="rounded-full bg-[#FE9A70] px-3 py-1 text-[#140249]">
-                          Open registration
+                          {isCampaignOpen(campaign) ? "Open registration" : "Registration opens later"}
                         </span>
                       </div>
                     </div>
@@ -90,12 +92,12 @@ export default async function EventRegisterLandingPage() {
             </div>
           )}
         </section>
-        <section className="rounded-3xl bg-white p-6 shadow-sm md:p-8">
+        {!campaigns.some(c => c.slug === "student-connect-2027") ? <section className="rounded-3xl bg-white p-6 shadow-sm md:p-8">
           <p className="text-xs font-bold uppercase tracking-widest text-[#6d28d9]">Student Connect 2027</p>
           <h2 className="mt-2 text-2xl font-extrabold text-[#140249]">Get contacted when registration opens</h2>
           <p className="mt-2 text-sm text-gray-600">Leave your details and we will email you when registration for Student Connect 2027 opens.</p>
           <StudentConnectInterestForm />
-        </section>
+        </section> : null}
       </div>
     </main>
   );

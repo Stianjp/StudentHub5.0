@@ -20,7 +20,7 @@ export function StudentConnectEventCallout({ event }: Props) {
         {event ? (
           <>
             <p className="text-sm font-bold uppercase tracking-wider text-secondary">
-              {formatWebsiteEventMonth(event.starts_at)}
+              {formatWebsiteEventMonth(event.starts_at, event.timing_label)}
             </p>
             <h2 className="mt-2 text-2xl font-bold text-surface">
               {event.name}

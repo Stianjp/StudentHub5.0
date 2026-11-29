@@ -1,3 +1,4 @@
+import { parseOsloDateTime } from "@/lib/event-dates";
 import { z } from "zod";
 
 const optionalText = z.string().optional().or(z.literal(""));
@@ -32,10 +33,11 @@ export const eventSchema = z.object({
   description: z.string().optional().or(z.literal("")),
   location: z.string().optional().or(z.literal("")),
   registrationFormUrl: z.string().url("Ugyldig URL").optional().or(z.literal("")),
-  startsAt: z.string().min(10),
-  endsAt: z.string().min(10),
+  timingLabel: z.string().max(160).optional(),
+  startsAt: z.string().transform(value => parseOsloDateTime(value)),
+  endsAt: z.string().transform(value => parseOsloDateTime(value)),
   isActive: z.coerce.boolean().default(true),
-});
+}).refine(v => (!v.startsAt && !v.endsAt) || (v.startsAt && v.endsAt && v.endsAt > v.startsAt), "Oppgi begge tidspunkter med slutt etter start, eller la begge stå tomme.");
 
 export const inviteCompanySchema = z.object({
   eventId: z.string().uuid(),

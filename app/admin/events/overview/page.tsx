@@ -1,3 +1,4 @@
+import { formatEventTiming } from "@/lib/event-dates";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -43,7 +44,7 @@ export default async function AdminEventsOverviewPage() {
                 {event.companyCount} bedrifter - {event.visitCount} besøk - {event.leadCount} leads
               </div>
               <div className="text-xs text-ink/70">
-                {new Date(event.starts_at).toLocaleDateString("nb-NO")}
+                {formatEventTiming(event.starts_at)}
               </div>
             </Card>
           ))

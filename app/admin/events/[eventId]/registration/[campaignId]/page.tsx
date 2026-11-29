@@ -55,7 +55,7 @@ export default async function AdminRegistrationCampaignDetailPage({ params, sear
       <SectionHeader
         eyebrow="Kampanje"
         title={detail.campaign.public_title}
-        description="Vedlikehold offentlig tekst, pakker, stands og følg innsendte søknader."
+        description="Vedlikehold offentlig tekst og pakker, og følg innsendte søknader."
         actions={
           <div className="flex items-center gap-3">
             <Link className="text-sm font-semibold text-primary/70 transition hover:text-primary" href={`/admin/events/${eventId}/registration`}>
@@ -102,10 +102,10 @@ export default async function AdminRegistrationCampaignDetailPage({ params, sear
             Beskrivelse
             <Textarea name="publicDescription" rows={4} defaultValue={detail.campaign.public_description ?? ""} />
           </label>
-          <label className="text-sm font-semibold text-primary md:col-span-2">
+          {detail.campaign.stand_selection_enabled !== false ? <label className="text-sm font-semibold text-primary md:col-span-2">
             Floorplan image path
             <Input name="floorplanImagePath" defaultValue={detail.campaign.floorplan_image_path ?? ""} />
-          </label>
+          </label> : <input type="hidden" name="floorplanImagePath" value="" />}
           <label className="text-sm font-semibold text-primary">
             E-postgruppe-prefiks
             <Input name="emailGroupPrefix" defaultValue={detail.campaign.email_group_prefix ?? ""} placeholder="SC26" />
@@ -133,7 +133,7 @@ export default async function AdminRegistrationCampaignDetailPage({ params, sear
           <Link className="button-link" href={`/admin/event-catalog?eventId=${eventId}&campaignId=${campaignId}`}>Åpne pakker og tillegg</Link>
         </Card>
 
-        <Card className="grid gap-4">
+        {detail.campaign.stand_selection_enabled !== false ? <Card className="grid gap-4">
           <div className="flex items-center justify-between gap-3">
             <h3 className="text-lg font-bold text-primary">Stands og hotspots</h3>
             <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
@@ -233,7 +233,7 @@ export default async function AdminRegistrationCampaignDetailPage({ params, sear
             </div>
             <Button type="submit">Opprett stand</Button>
           </form>
-        </Card>
+        </Card> : <Card><h3 className="text-lg font-bold text-primary">Plassering</h3><p>2027 bruker ikke plantegning eller valg av standplass. Pakken bestemmer standens størrelse.</p></Card>}
       </section>
 
       <Card className="grid gap-4">

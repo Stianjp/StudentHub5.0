@@ -12,6 +12,9 @@ export async function refreshEventPages(eventId: string) {
   for (const path of [
     "/hovedside",
     "/hovedside/events",
+    "/hovedside/studentconnect2027",
+    "/hovedside/for-bedrifter",
+    "/hovedside/partners",
     "/event-register",
     "/student/events",
     `/student/events/${eventId}`,
@@ -23,6 +26,7 @@ export async function refreshEventPages(eventId: string) {
     revalidatePath(path);
   revalidatePath("/event-register/[slug]", "page");
   for (const tag of [
+    "events",
     "website-events",
     "event-registration-public-campaign-detail",
     "event-registration-public-campaigns",
@@ -100,7 +104,7 @@ export async function saveEventPublication(form: FormData) {
       if (createError) throw createError;
       campaignId = data.id;
     }
-    const { error } = await db.rpc("set_event_publication", {
+    const { error } = await db.rpc("set_event_publication_preview", {
       event_uuid: eventId,
       campaign_uuid: campaignId,
       website: form.has("website"),
@@ -108,6 +112,7 @@ export async function saveEventPublication(form: FormData) {
       opening: parseOsloDateTime(text(form, "opensAt")),
       closing: parseOsloDateTime(text(form, "closesAt")),
       unpublish,
+      preview: form.has("preview"),
     });
     if (error) throw error;
   });
@@ -115,7 +120,24 @@ export async function saveEventPublication(form: FormData) {
 export async function saveCatalogAddon(form: FormData) {
   return run(form, async (eventId) => {
     const db = createAdminSupabaseClient();
+    const addonId = text(form, "id");
+    const { data: existingAddon, error: existingError } = addonId ? await db.from("event_addons").select("*").eq("id", addonId).eq("event_id", eventId).single() : { data: null, error: null };
+    if (existingError) throw existingError;
+    if (existingAddon?.capacity != null && form.has("isActive")) throw new Error("Maskinsponsing er et internt utkast og kan ikke aktiveres ennå.");
+    let packageOptions = existingAddon?.package_options ?? null;
+    if (form.has("optionsConfigured")) {
+      const { data: campaigns, error: campaignError } = await db.from("event_registration_campaigns").select("id").eq("event_id", eventId);
+      if (campaignError) throw campaignError;
+      const { data: packages, error: packageError } = await db.from("event_registration_packages").select("package_key").in("campaign_id", (campaigns ?? []).map((c: {id:string}) => c.id));
+      if (packageError) throw packageError;
+      packageOptions = Object.fromEntries((packages ?? []).map((pkg: {package_key:string}) => {
+        const priceForm = new FormData(); priceForm.set("price", text(form, `optionPrice:${pkg.package_key}`));
+        return [pkg.package_key, { price_ore: price(priceForm), max_quantity: z.coerce.number().int().min(0).max(10000).parse(text(form, `optionMax:${pkg.package_key}`)) }];
+      }));
+    }
     const payload = {
+      package_options: packageOptions,
+      max_quantity: form.has("maxQuantity") ? z.coerce.number().int().min(0).max(10000).parse(text(form,"maxQuantity")) : 10000,
       event_id: eventId,
       name: z.string().min(1).max(120).parse(text(form, "name")),
       description: text(form, "description") || null,

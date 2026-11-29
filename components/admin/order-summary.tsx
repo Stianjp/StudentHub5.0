@@ -15,13 +15,14 @@ export function OrderSummary({ value }: { value: unknown }) {
             <li key={l.id}>
               {l.name}: {l.included} inkludert + {l.extra} ekstra ×{" "}
               {formatNok(l.unitPriceOre)} ={" "}
-              {formatNok(l.extra * l.unitPriceOre)}
+              {formatNok(l.extra * l.unitPriceOre)}{l.conditional ? " — avventer godkjenning" : ""}
             </li>
           ))}
       </ul>
       <p className="font-bold">
         Totalt {formatNok(order.totalOre)} ekskl. mva.
       </p>
+      {order.version === 2 ? <p>Pitchtillegg som avventer godkjenning: {formatNok(order.pendingTotalOre ?? 0)} ekskl. mva.</p> : null}
       <p>
         Priser ved innsending. Senere katalogendringer påvirker ikke dette
         grunnlaget.

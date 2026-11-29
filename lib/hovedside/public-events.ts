@@ -11,6 +11,7 @@ export type WebsiteEvent = Pick<
   | "description"
   | "location"
   | "registration_form_url"
+  | "timing_label"
   | "starts_at"
   | "ends_at"
   | "is_active"
@@ -34,7 +35,7 @@ async function fetchWebsiteEvents() {
   const { data, error } = await supabase
     .from("events")
     .select(
-      "id, name, slug, description, location, registration_form_url, starts_at, ends_at, is_active",
+      "id, name, slug, description, location, registration_form_url, timing_label, starts_at, ends_at, is_active",
     )
     .eq("is_active", true)
     .eq("website_published", true)
@@ -55,7 +56,7 @@ export function splitWebsiteEvents(events: WebsiteEvent[], now = new Date()) {
 
   for (const event of events) {
     if (!event.is_active) continue;
-    const endMs = new Date(event.ends_at).getTime();
+    const endMs = event.ends_at ? new Date(event.ends_at).getTime() : Infinity;
     if (endMs >= nowMs) {
       upcoming.push(event);
     } else {
@@ -67,19 +68,21 @@ export function splitWebsiteEvents(events: WebsiteEvent[], now = new Date()) {
     upcoming,
     past: [...past].sort(
       (left, right) =>
-        new Date(right.starts_at).getTime() - new Date(left.starts_at).getTime(),
+        new Date(right.starts_at ?? 0).getTime() - new Date(left.starts_at ?? 0).getTime(),
     ),
   };
 }
 
-export function formatWebsiteEventMonth(date: string) {
+export function formatWebsiteEventMonth(date: string | null, timingLabel?: string | null) {
+  if (!date) return timingLabel || "Date to be announced";
   return new Intl.DateTimeFormat("en-US", {
     month: "long",
     year: "numeric",
   }).format(new Date(date));
 }
 
-export function formatWebsiteEventDate(date: string) {
+export function formatWebsiteEventDate(date: string | null, timingLabel?: string | null) {
+  if (!date) return timingLabel || "Date to be announced";
   return new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
     month: "long",
@@ -102,6 +105,7 @@ export function getWebsiteEventDescription(
 }
 
 export function resolveWebsiteEventHref(event: WebsiteEvent) {
+  if (event.slug === "student-connect-2027") return "/studentconnect2027";
   const url = event.registration_form_url?.trim();
   if (event.slug === "student-connect-2026") {
     return "/studentconnect2026";

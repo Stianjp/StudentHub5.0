@@ -1,3 +1,4 @@
+import { formatEventTiming } from "@/lib/event-dates";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -29,7 +30,7 @@ export default async function EventListPage() {
                 <h3 className="text-xl font-bold text-primary">{event.name}</h3>
                 <p className="text-sm text-ink/80">{event.description ?? "Beskrivelse kommer."}</p>
                 <p className="text-xs text-ink/60">
-                  {new Date(event.starts_at).toLocaleString("nb-NO")}
+                  {formatEventTiming(event.starts_at)}
                 </p>
               </Card>
             </Link>

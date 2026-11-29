@@ -2,6 +2,7 @@
 // No production data or credentials are used, and no test auth paths exist in the app.
 import { createServer } from "node:http";
 import { spawn } from "node:child_process";
+import { createSc27Database } from "./sc27-database.mjs";
 
 const apiPort = 4051;
 const appPort = 3013;
@@ -19,7 +20,7 @@ const adminUser = { ...user, id: id(3), email: "admin@oslostudenthub.no" };
 const companyUser = { ...user, id: id(4), email: "company@example.test" };
 const users = [user, adminUser, companyUser];
 let tables;
-function reset() {
+async function reset() {
   const companies = [
     "Alpha",
     "Beta",
@@ -142,8 +143,16 @@ function reset() {
     leads: [],
     crm_pipeline_entries: [],
   };
+  if (process.env.SC27_E2E === "1") {
+    const db = await createSc27Database();
+    for (const table of ["events", "event_registration_campaigns", "event_registration_packages", "event_addons", "event_pitch_tracks"]) tables[table] = (await db.query(`select * from ${table}`)).rows;
+    tables.student_connect_2027_interest = [];
+    tables.event_registration_applications = [];
+    tables.event_companies = [];
+    await db.close();
+  }
 }
-reset();
+await reset();
 const session = (sessionUser = user) => {
   const now = Math.floor(Date.now() / 1000);
   const encode = (value) =>
@@ -187,7 +196,7 @@ const server = createServer(async (req, res) => {
     for await (const chunk of req) body += chunk;
     const input = body ? JSON.parse(body) : null;
     if (url.pathname === "/test/reset") {
-      reset();
+      await reset();
       return send({ ok: true });
     }
     if (url.pathname === "/test/close") {
@@ -195,6 +204,11 @@ const server = createServer(async (req, res) => {
       return send({ ok: true });
     }
     if (url.pathname === "/test/state") return send(tables);
+    if (url.pathname === "/test/open-sc27" && process.env.SC27_E2E === "1") {
+      Object.assign(tables.events[0], { starts_at: "2027-10-20T08:00:00Z", ends_at: "2027-10-20T16:00:00Z", location: "Test venue" });
+      tables.event_registration_campaigns[0].is_published = true;
+      return send({ ok: true });
+    }
     if (url.pathname === "/auth/v1/token")
       return send(
         session(

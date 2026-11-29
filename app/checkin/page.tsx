@@ -1,3 +1,4 @@
+import { formatEventTiming } from "@/lib/event-dates";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -27,7 +28,7 @@ export default async function CheckinHomePage() {
                 <div>
                   <p className="font-semibold text-primary">{event.name}</p>
                   <p className="text-xs text-ink/60">
-                    {new Date(event.starts_at).toLocaleString("nb-NO")} – {new Date(event.ends_at).toLocaleString("nb-NO")}
+                    {formatEventTiming(event.starts_at)} – {formatEventTiming(event.ends_at)}
                   </p>
                 </div>
                 <Link className="button-link text-xs" href={`/checkin/${event.id}`}>

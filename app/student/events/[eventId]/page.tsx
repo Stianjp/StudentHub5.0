@@ -1,3 +1,4 @@
+import { formatEventTiming } from "@/lib/event-dates";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
@@ -41,7 +42,7 @@ export default async function StudentEventPage({
       <h1 className="text-3xl font-bold">{event.name}</h1>
       <p>
         {event.location} ·{" "}
-        {new Date(event.starts_at).toLocaleDateString("nb-NO")}
+        {formatEventTiming(event.starts_at)}
       </p>
       <h2 className="text-2xl font-bold">Finn relevante bedrifter</h2>
       <p>

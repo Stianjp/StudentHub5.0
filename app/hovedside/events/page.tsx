@@ -86,7 +86,7 @@ export default async function EventsPage() {
               className="rounded-2xl bg-surface p-6 shadow-soft ring-1 ring-primary/5 transition hover:-translate-y-0.5"
             >
               <p className="text-xs font-bold uppercase tracking-wider text-purple">
-                {formatWebsiteEventMonth(event.starts_at)}
+                {formatWebsiteEventMonth(event.starts_at, event.timing_label)}
               </p>
               <h3 className="mt-2 text-xl font-bold text-primary">
                 {event.name}
@@ -95,9 +95,9 @@ export default async function EventsPage() {
                 <MapPin size={14} />
                 {event.location ?? "Location to be confirmed"}
               </div>
-              <p className="mt-2 text-xs font-semibold text-ink/75">
-                {formatWebsiteEventDate(event.starts_at)}
-              </p>
+              {event.starts_at ? <p className="mt-2 text-xs font-semibold text-ink/75">
+                {formatWebsiteEventDate(event.starts_at, event.timing_label)}
+              </p> : null}
               <p className="mt-3 text-sm text-ink/70">
                 {getWebsiteEventDescription(event)}
               </p>
@@ -136,7 +136,7 @@ export default async function EventsPage() {
                   {event.name}
                 </p>
                 <p className="text-xs text-ink/75">
-                  {"starts_at" in event ? formatWebsiteEventDate(event.starts_at) : event.dateLabel}
+                  {"starts_at" in event ? formatWebsiteEventDate(event.starts_at, event.timing_label) : event.dateLabel}
                 </p>
               </div>
             </div>

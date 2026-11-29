@@ -1,3 +1,4 @@
+import { osloDateTimeLocal } from "@/lib/event-dates";
 import { EventPublication } from "@/components/admin/event-publication";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
@@ -28,17 +29,6 @@ type PageProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
 
-function toDateTimeLocal(value: string | null | undefined) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  const hours = String(date.getHours()).padStart(2, "0");
-  const minutes = String(date.getMinutes()).padStart(2, "0");
-  return `${year}-${month}-${day}T${hours}:${minutes}`;
-}
 
 type RegisteredCompany = {
   id: string;
@@ -169,13 +159,14 @@ export default async function AdminEventDetailPage({ params, searchParams }: Pag
             Lokasjon
             <Input name="location" defaultValue={eventData.event.location ?? ""} />
           </label>
+          <label className="text-sm font-semibold text-primary md:col-span-2">Foreløpig tidspunkt (brukes når dato ikke er bestemt)<Input name="timingLabel" maxLength={160} defaultValue={eventData.event.timing_label ?? ""} /></label>
           <label className="text-sm font-semibold text-primary">
             Start
-            <Input name="startsAt" type="datetime-local" required defaultValue={toDateTimeLocal(eventData.event.starts_at)} />
+            <Input name="startsAt" type="datetime-local" defaultValue={osloDateTimeLocal(eventData.event.starts_at)} />
           </label>
           <label className="text-sm font-semibold text-primary">
             Slutt
-            <Input name="endsAt" type="datetime-local" required defaultValue={toDateTimeLocal(eventData.event.ends_at)} />
+            <Input name="endsAt" type="datetime-local" defaultValue={osloDateTimeLocal(eventData.event.ends_at)} />
           </label>
           <label className="text-sm font-semibold text-primary md:col-span-2">
             Beskrivelse

@@ -1,3 +1,4 @@
+import { formatEventTiming } from "@/lib/event-dates";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -73,7 +74,7 @@ export default async function CompanyEventsPage() {
   ]);
 
   const registeredEventIds = new Set(registrations.map((reg) => reg.event_id));
-  const openEvents = events.filter((event) => !registeredEventIds.has(event.id));
+  const openEvents = events.filter((event) => event.slug !== "student-connect-2027" && !registeredEventIds.has(event.id));
 
   const goalOptions = [
     "Bygge employer branding",
@@ -126,7 +127,7 @@ export default async function CompanyEventsPage() {
                   : isExternalHttpUrl(registration.event.registration_form_url)
                     ? registration.event.registration_form_url
                     : null;
-              const standLevel = standLevelLabel(registration.stand_type, registration.package);
+              const standLevel = registration.registration_package_name ?? standLevelLabel(registration.stand_type, registration.package);
               const hasIncludedPremiumAccess =
                 registration.package === "gold" || registration.package === "platinum";
               const hasExtraRoiAccess = !hasIncludedPremiumAccess && Boolean(registration.can_view_roi);
@@ -138,13 +139,13 @@ export default async function CompanyEventsPage() {
                     <div>
                       <p className="text-base font-semibold text-primary">{registration.event.name}</p>
                       <p className="text-xs text-ink/70">
-                        {new Date(registration.event.starts_at).toLocaleString("nb-NO")} -{" "}
-                        {new Date(registration.event.ends_at).toLocaleString("nb-NO")}
+                        {formatEventTiming(registration.event.starts_at)} -{" "}
+                        {formatEventTiming(registration.event.ends_at)}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge variant={packageVariant(registration.package)}>
-                        {packageLabel(registration.package)}
+                        {registration.registration_package_name ?? packageLabel(registration.package)}
                       </Badge>
                       <Badge variant="default">Standnivå: {standLevel}</Badge>
                       {hasExtraRoiAccess ? <Badge variant="info">Ekstra ROI</Badge> : null}

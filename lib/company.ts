@@ -1,3 +1,5 @@
+import { hasRoiAccessForRegistration } from "@/lib/company-benefits";
+export { hasPremiumPackageAccess, hasLeadDetailsAccessForRegistration, hasRoiAccessForRegistration, hasJobPublishingAccessForRegistration, hasThesisPublishingAccessForRegistration } from "@/lib/company-benefits";
 import { startOfHour } from "date-fns";
 import { cache } from "react";
 import type { TableRow } from "@/lib/types/database";
@@ -69,10 +71,6 @@ const COMPANY_ATTENDEE_TICKET_LIMITS: Record<string, number> = {
   platinum: 8,
 };
 
-export function hasPremiumPackageAccess(packageTier: string | null | undefined) {
-  return packageTier === "gold" || packageTier === "platinum";
-}
-
 export function getCompanyAttendeeTicketLimit(packageTier: string | null | undefined) {
   if (!packageTier) return COMPANY_ATTENDEE_TICKET_LIMITS.standard;
   return COMPANY_ATTENDEE_TICKET_LIMITS[packageTier] ?? COMPANY_ATTENDEE_TICKET_LIMITS.standard;
@@ -88,34 +86,6 @@ export function getCompanyAttendeeTicketAllowance(input: {
     ? Math.max(Number(input.extra_attendee_tickets), 0)
     : 0;
   return baseLimit + extra;
-}
-
-export function hasRoiAccessForRegistration(input: {
-  package: string | null | undefined;
-  can_view_roi?: boolean | null;
-}) {
-  return hasPremiumPackageAccess(input.package) || Boolean(input.can_view_roi);
-}
-
-export function hasLeadDetailsAccessForRegistration(input: {
-  package: string | null | undefined;
-  can_view_leads?: boolean | null;
-}) {
-  return hasPremiumPackageAccess(input.package) || Boolean(input.can_view_leads);
-}
-
-export function hasJobPublishingAccessForRegistration(input: {
-  package: string | null | undefined;
-  can_publish_jobs?: boolean | null;
-}) {
-  return hasPremiumPackageAccess(input.package) || Boolean(input.can_publish_jobs);
-}
-
-export function hasThesisPublishingAccessForRegistration(input: {
-  package: string | null | undefined;
-  can_publish_thesis?: boolean | null;
-}) {
-  return hasPremiumPackageAccess(input.package) || Boolean(input.can_publish_thesis);
 }
 
 export const getOrCreateCompanyForUser = cache(async function getOrCreateCompanyForUser(
@@ -486,7 +456,7 @@ export async function getCompanyLeads(companyId: string) {
 
   const typedConsents = (consents ?? []) as Consent[];
   const consentMap = new Map(
-    typedConsents.map((row) => [row.student_id, row]),
+    typedConsents.map((row) => [`${row.student_id}:${row.event_id ?? ""}`, row]),
   );
 
   const { data: students } = await supabase
@@ -506,7 +476,7 @@ export async function getCompanyLeads(companyId: string) {
 
   return leadRows.map((lead) => ({
     lead,
-    consent: consentMap.get(lead.student_id) ?? null,
+    consent: consentMap.get(`${lead.student_id}:${lead.event_id ?? ""}`) ?? null,
     student: studentMap.get(lead.student_id) ?? null,
     event: lead.event_id ? eventMap.get(lead.event_id) ?? null : null,
   }));

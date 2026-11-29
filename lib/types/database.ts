@@ -402,6 +402,12 @@ export type Database = {
         };
         Relationships: [];
       };
+      event_pitch_tracks: {
+        Row: { event_id: string; track_key: string; capacity: number };
+        Insert: { event_id: string; track_key: string; capacity?: number };
+        Update: { capacity?: number };
+        Relationships: [];
+      };
       event_addons: {
         Row: import("@/lib/event-order").EventAddon;
         Insert: Omit<import("@/lib/event-order").EventAddon, "id"> & { id?: string };
@@ -411,14 +417,16 @@ export type Database = {
       events: {
         Row: {
           website_published?: boolean;
+          timing_label?: string | null;
+          student_registration_open?: boolean;
           id: string;
           name: string;
           slug: string;
           description: string | null;
           location: string | null;
           registration_form_url: string | null;
-          starts_at: string;
-          ends_at: string;
+          starts_at: string | null;
+          ends_at: string | null;
           is_active: boolean;
           ticket_limit: number | null;
           created_at: string;
@@ -426,14 +434,16 @@ export type Database = {
         };
         Insert: {
           website_published?: boolean;
+          timing_label?: string | null;
+          student_registration_open?: boolean;
           id?: string;
           name: string;
           slug: string;
           description?: string | null;
           location?: string | null;
           registration_form_url?: string | null;
-          starts_at: string;
-          ends_at: string;
+          starts_at: string | null;
+          ends_at: string | null;
           is_active?: boolean;
           ticket_limit?: number | null;
           created_at?: string;
@@ -441,14 +451,16 @@ export type Database = {
         };
         Update: {
           website_published?: boolean;
+          timing_label?: string | null;
+          student_registration_open?: boolean;
           id?: string;
           name?: string;
           slug?: string;
           description?: string | null;
           location?: string | null;
           registration_form_url?: string | null;
-          starts_at?: string;
-          ends_at?: string;
+          starts_at?: string | null;
+          ends_at?: string | null;
           is_active?: boolean;
           ticket_limit?: number | null;
           created_at?: string;
@@ -464,6 +476,8 @@ export type Database = {
           public_title: string;
           public_subtitle: string | null;
           public_description: string | null;
+          preview_published?: boolean;
+          stand_selection_enabled?: boolean;
           floorplan_image_path: string | null;
           email_group_prefix: string | null;
           is_published: boolean;
@@ -479,6 +493,8 @@ export type Database = {
           public_title: string;
           public_subtitle?: string | null;
           public_description?: string | null;
+          preview_published?: boolean;
+          stand_selection_enabled?: boolean;
           floorplan_image_path?: string | null;
           email_group_prefix?: string | null;
           is_published?: boolean;
@@ -494,6 +510,8 @@ export type Database = {
           public_title?: string;
           public_subtitle?: string | null;
           public_description?: string | null;
+          preview_published?: boolean;
+          stand_selection_enabled?: boolean;
           floorplan_image_path?: string | null;
           email_group_prefix?: string | null;
           is_published?: boolean;
@@ -605,6 +623,12 @@ export type Database = {
       };
       event_registration_applications: {
         Row: {
+          marathon_track?: string | null;
+          marathon_status?: import("@/lib/student-connect-2027").PitchStatus;
+          case_title?: string | null;
+          case_description?: string | null;
+          case_status?: import("@/lib/student-connect-2027").PitchStatus;
+          settled_order_snapshot?: Json | null;
           order_snapshot?: Json | null;
           id: string;
           campaign_id: string;
@@ -646,6 +670,12 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          marathon_track?: string | null;
+          marathon_status?: import("@/lib/student-connect-2027").PitchStatus;
+          case_title?: string | null;
+          case_description?: string | null;
+          case_status?: import("@/lib/student-connect-2027").PitchStatus;
+          settled_order_snapshot?: Json | null;
           order_snapshot?: Json | null;
           id?: string;
           campaign_id: string;
@@ -687,6 +717,12 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          marathon_track?: string | null;
+          marathon_status?: import("@/lib/student-connect-2027").PitchStatus;
+          case_title?: string | null;
+          case_description?: string | null;
+          case_status?: import("@/lib/student-connect-2027").PitchStatus;
+          settled_order_snapshot?: Json | null;
           order_snapshot?: Json | null;
           id?: string;
           campaign_id?: string;
@@ -854,6 +890,10 @@ export type Database = {
       };
       event_companies: {
         Row: {
+          registration_package_name?: string | null;
+          catalog_version?: number;
+          publishing_until?: string | null;
+          benefits_approved?: boolean;
           target_fields?: string[];
           target_fields_other?: string | null;
           confirmed_area?: string | null;
@@ -881,6 +921,10 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          registration_package_name?: string | null;
+          catalog_version?: number;
+          publishing_until?: string | null;
+          benefits_approved?: boolean;
           target_fields?: string[];
           target_fields_other?: string | null;
           confirmed_area?: string | null;
@@ -908,6 +952,10 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          registration_package_name?: string | null;
+          catalog_version?: number;
+          publishing_until?: string | null;
+          benefits_approved?: boolean;
           target_fields?: string[];
           target_fields_other?: string | null;
           confirmed_area?: string | null;
@@ -1944,6 +1992,7 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      set_event_publication_preview: { Args: { event_uuid: string; campaign_uuid: string | null; website: boolean; registration: boolean; opening: string | null; closing: string | null; unpublish: boolean; preview: boolean }; Returns: undefined };
       set_event_publication: { Args: { event_uuid: string; campaign_uuid: string | null; website: boolean; registration: boolean; opening: string | null; closing: string | null; unpublish: boolean }; Returns: undefined };
       copy_event_catalog: { Args: { source_campaign: string; target_campaign: string }; Returns: undefined };
       is_admin: {

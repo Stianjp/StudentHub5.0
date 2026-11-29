@@ -1,8 +1,10 @@
+import { hasJobPublishingAccessForRegistration, hasThesisPublishingAccessForRegistration } from "@/lib/company-benefits";
+export { hasJobPublishingAccessForRegistration, hasThesisPublishingAccessForRegistration } from "@/lib/company-benefits";
 import { cache } from "react";
 import type { TableRow } from "@/lib/types/database";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { getCompanyRegistrations, getLatestCompanyRegistrationLogos, hasPremiumPackageAccess } from "@/lib/company";
+import { getCompanyRegistrations, getLatestCompanyRegistrationLogos } from "@/lib/company";
 
 type OpportunityType = "job" | "thesis";
 type CompanyOpportunity = TableRow<"company_opportunities">;
@@ -26,20 +28,6 @@ function isOpportunityExpired(value: string | null | undefined, now = new Date()
   const deadlineKey = getDeadlineKey(value);
   if (!deadlineKey) return false;
   return deadlineKey < getDateKeyInOslo(now);
-}
-
-export function hasJobPublishingAccessForRegistration(input: {
-  package: string | null | undefined;
-  can_publish_jobs?: boolean | null;
-}) {
-  return hasPremiumPackageAccess(input.package) || Boolean(input.can_publish_jobs);
-}
-
-export function hasThesisPublishingAccessForRegistration(input: {
-  package: string | null | undefined;
-  can_publish_thesis?: boolean | null;
-}) {
-  return hasPremiumPackageAccess(input.package) || Boolean(input.can_publish_thesis);
 }
 
 export const getCompanyOpportunityAccess = cache(async function getCompanyOpportunityAccess(companyId: string) {

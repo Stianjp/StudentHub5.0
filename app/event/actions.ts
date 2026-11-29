@@ -1,4 +1,5 @@
 "use server";
+import { assertStudentRegistrationOpen } from "@/lib/event-registration-availability";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -29,6 +30,7 @@ export async function submitStandFlow(formData: FormData) {
 
   if (!user) throw new Error("User not found");
 
+  await assertStudentRegistrationOpen(String(formData.get("eventId") ?? ""));
   const student = await getOrCreateStudentForUser(profile.id, user.email);
 
   const parsed = consentSchema.safeParse({
@@ -213,6 +215,7 @@ export async function registerStudentForEvent(formData: FormData) {
   const eventId = String(formData.get("eventId") ?? "").trim();
   const returnTo = String(formData.get("returnTo") ?? "").trim();
   if (!eventId) throw new Error("Event mangler.");
+  await assertStudentRegistrationOpen(eventId);
 
   const student = await getOrCreateStudentForUser(profile.id, user.email);
   const existingTicket = await getStudentTicketForEvent(admin, eventId, student.id);
@@ -373,6 +376,7 @@ export async function cancelStudentEventTicket(formData: FormData) {
 export async function registerAttendeeForEvent(formData: FormData) {
   const supabase = createAdminSupabaseClient();
   const eventId = String(formData.get("eventId") ?? "").trim();
+  await assertStudentRegistrationOpen(eventId);
   const fullName = String(formData.get("fullName") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim();
   const phone = String(formData.get("phone") ?? "").trim();
@@ -490,6 +494,7 @@ export async function registerAttendeeForEvent(formData: FormData) {
 }
 
 export async function submitKiosk(formData: FormData) {
+  await assertStudentRegistrationOpen(String(formData.get("eventId") ?? ""));
   const parsed = kioskSurveySchema.safeParse({
     eventId: formData.get("eventId"),
     studyProgram: formData.get("studyProgram"),

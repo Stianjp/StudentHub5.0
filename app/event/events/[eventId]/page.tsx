@@ -1,3 +1,4 @@
+import { formatEventTiming } from "@/lib/event-dates";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -10,7 +11,7 @@ type EventPageProps = {
 export default async function EventPage({ params }: EventPageProps) {
   const { eventId } = await params;
   const [event, registrations] = await Promise.all([getEvent(eventId), getEventCompanies(eventId)]);
-  const eventTime = `${new Date(event.starts_at).toLocaleString("nb-NO")} - ${new Date(event.ends_at).toLocaleString("nb-NO")}`;
+  const eventTime = `${formatEventTiming(event.starts_at)} - ${formatEventTiming(event.ends_at)}`;
 
   return (
     <div className="flex flex-col gap-8">

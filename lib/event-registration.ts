@@ -1,3 +1,6 @@
+import { isCampaignOpen } from "@/lib/event-dates";
+export { isCampaignOpen } from "@/lib/event-dates";
+import { validatePitchRequest, SC27_SLUG } from "@/lib/student-connect-2027";
 import { buildOrder, type EventAddon } from "@/lib/event-order";
 import type { Json } from "@/lib/types/database";
 import { randomUUID } from "crypto";
@@ -37,7 +40,7 @@ type EmailGroup = TableRow<"email_groups">;
 type EmailGroupMember = TableRow<"email_group_members">;
 type CrmPipelineEntry = TableRow<"crm_pipeline_entries">;
 
-type PublicEventSummary = Pick<Event, "id" | "name" | "slug" | "starts_at" | "ends_at" | "location" | "registration_form_url" | "is_active">;
+type PublicEventSummary = Pick<Event, "id" | "name" | "slug" | "timing_label" | "starts_at" | "ends_at" | "location" | "registration_form_url" | "is_active">;
 type PublicCampaign = RegistrationCampaign & { event: PublicEventSummary };
 export type PublicStandBookingPreview = {
   companyName: string;
@@ -315,17 +318,8 @@ async function attachStandBookingPreviews(slug: string, stands: RegistrationStan
   );
 }
 
-function isCampaignOpen(campaign: RegistrationCampaign) {
-  const now = Date.now();
-  const opensAt = campaign.opens_at ? new Date(campaign.opens_at).getTime() : null;
-  const closesAt = campaign.closes_at ? new Date(campaign.closes_at).getTime() : null;
-  if (!campaign.is_published) return false;
-  if (opensAt && now < opensAt) return false;
-  if (closesAt && now > closesAt) return false;
-  return true;
-}
 
-const PUBLIC_EVENT_FIELDS = "id, name, slug, starts_at, ends_at, location, registration_form_url, is_active";
+const PUBLIC_EVENT_FIELDS = "id, name, slug, timing_label, starts_at, ends_at, location, registration_form_url, is_active";
 
 async function fetchPublicRegistrationCampaigns() {
   const supabase = createPublicSupabaseClient();
@@ -337,7 +331,7 @@ async function fetchPublicRegistrationCampaigns() {
   if (error) throw error;
 
   const campaigns = (data ?? []) as unknown as PublicCampaign[];
-  return campaigns.filter((campaign) => campaign.event?.is_active && isCampaignOpen(campaign));
+  return campaigns.filter((campaign) => campaign.event?.is_active && (campaign.preview_published || isCampaignOpen(campaign)));
 }
 
 async function fetchPublicRegistrationCampaignDetail(
@@ -358,7 +352,7 @@ async function fetchPublicRegistrationCampaignDetail(
 
   const typedCampaign = campaign as unknown as PublicCampaign;
 
-  if (!options.includeClosed && (!typedCampaign.event?.is_active || !isCampaignOpen(typedCampaign))) {
+  if (!options.includeClosed && (!typedCampaign.event?.is_active || (!typedCampaign.preview_published && !isCampaignOpen(typedCampaign)))) {
     return null;
   }
 
@@ -883,7 +877,7 @@ export async function submitPublicRegistrationApplication(input: {
 
   const supabase = createAdminSupabaseClient();
   const detail = await getPublicRegistrationCampaignBySlug(input.slug);
-  if (!detail) {
+  if (!detail || !isCampaignOpen(detail.campaign)) {
     throw new Error("This registration is not available.");
   }
 
@@ -935,6 +929,16 @@ export async function submitPublicRegistrationApplication(input: {
   if (parsed.data.requestedStandId) throw new Error("Public stand selection is no longer available.");
   const quantities = JSON.parse(String(input.formData.get("addonQuantities") ?? "{}"));
   if (!quantities || typeof quantities !== "object" || Array.isArray(quantities)) throw new Error("Choose valid add-on quantities.");
+  const pitch = validatePitchRequest({
+    marathonTrack: String(input.formData.get("marathonTrack") ?? ""),
+    caseTitle: String(input.formData.get("caseTitle") ?? ""),
+    caseDescription: String(input.formData.get("caseDescription") ?? ""),
+  });
+  const wantsPitch = Boolean(pitch.marathonTrack || pitch.caseTitle);
+  if (input.slug !== SC27_SLUG && wantsPitch) throw new Error("Pitch applications are not available for this event.");
+  const pitchAddon = detail.addons?.find(a => a.code === "pitch");
+  if (wantsPitch && !pitchAddon) throw new Error("The pitch add-on is not available.");
+  if (pitchAddon && (quantities[pitchAddon.id] ?? 0) !== (wantsPitch ? 1 : 0)) throw new Error("Choose the matching pitch add-on.");
   const order = buildOrder(selectedPackage, detail.addons ?? [], quantities);
   if (String(input.formData.get("orderQuote") ?? "") !== JSON.stringify(order)) {
     throw new Error("Prices changed. Review the updated order before submitting.");
@@ -975,6 +979,11 @@ export async function submitPublicRegistrationApplication(input: {
     event_id: detail.campaign.event_id,
     requested_package_id: selectedPackage.id,
     requested_stand_id: null,
+    marathon_track: pitch.marathonTrack || null,
+    marathon_status: pitch.marathonTrack ? "pending" as const : "not_requested" as const,
+    case_title: pitch.caseTitle || null,
+    case_description: pitch.caseDescription || null,
+    case_status: pitch.caseTitle ? "pending" as const : "not_requested" as const,
     order_snapshot: order as unknown as Json,
     status: "pending" as const,
     contact_first_name: parsed.data.contactFirstName,
@@ -1452,6 +1461,9 @@ export async function upsertRegistrationStand(input: {
   status: RegistrationStand["status"];
 }) {
   const supabase = createAdminSupabaseClient();
+  const { data: campaign, error: campaignError } = await supabase.from("event_registration_campaigns").select("stand_selection_enabled").eq("id", input.campaignId).single();
+  if (campaignError) throw campaignError;
+  if (campaign.stand_selection_enabled === false) throw new Error("Dette eventet bruker ikke plantegning eller standvalg.");
   const payload = {
     campaign_id: input.campaignId,
     stand_code: input.standCode,
@@ -1884,7 +1896,8 @@ export async function updateApprovedRegistrationApplicationPackageAndStand(input
     }
   }
 
-  if (!input.approvedStandId) {
+  const { data: campaign } = await supabase.from("event_registration_campaigns").select("stand_selection_enabled").eq("id", typedApplication.campaign_id).single();
+  if (campaign?.stand_selection_enabled !== false && !input.approvedStandId) {
     throw new Error("Velg en standplass som matcher valgt pakke.");
   }
 

@@ -23,6 +23,8 @@ export default async function CompanyStandRegisterPage({ params }: PageProps) {
   if (companyError) throw companyError;
   if (!event || !company) notFound();
 
+  if (event.student_registration_open === false) return <section className="rounded-2xl border border-primary/20 bg-white p-6 text-primary"><h1 className="text-2xl font-bold">{event.name}</h1><p className="mt-3">Student registration opens later. Date and venue details will follow.</p></section>;
+
   return (
     <div className="flex flex-col gap-6">
       <SectionHeader

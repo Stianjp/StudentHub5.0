@@ -61,3 +61,18 @@ Ved feil på GitHub: åpne **Actions → CI → den feilede kjøringen**. Se fø
 - Supabase-endringer: `supabase/migrations/`
 
 Før utrulling: kontroller at nødvendige miljøvariabler også finnes i Vercel, og at databaseendringer er brukt på riktig Supabase-prosjekt. En Git-push alene kjører ikke SQL-migrasjonene i dette repoet.
+
+## Student Connect 2027
+
+Migrasjonen `20261126184542_student_connect_2027.sql` legger til arrangementet, pakkene, tilleggene og separate innstillinger for forhåndsvisning og påmelding. Den skal brukes før den nye appversjonen publiseres. Den starter med synlig forhåndsvisning, «Mid or late October 2027», uavklart sted og stengt bedrifts- og studentpåmelding. Eksisterende interesseliste gjenbrukes; migrasjonen sender ingen e-post.
+
+Hovedsiden bruker `/studentconnect2027`; pakkepriser vises på eventregister under `/student-connect-2027`. Admin åpner bedriftspåmelding først etter at eksakt dato og sted er satt. Pitchplasser godkjennes separat etter godkjent bedriftspåmelding. Maskinsponsing er interne utkast. Innsendte prisoversikter er låst; endring av pakke krever en ny søknad med bekreftet pris.
+
+2027-pakkene bruker eksplisitte rettigheter fremfor å arve fordeler fra 2026. Publisering av stillinger og oppgaver utløper ved overgangen til 2028 i Oslo-tid. En allerede publisert annonse beholder sin egen frist. Studentpåmelding er et separat flagg og åpnes ikke sammen med bedriftspåmelding.
+
+Isolerte tester uten produksjonsdata eller e-postutsending:
+
+```bash
+npx vitest run tests/unit/student-connect-2027.test.ts tests/unit/student-connect-2027-database.test.ts
+npx playwright test --config tests/sc27.playwright.config.ts
+```

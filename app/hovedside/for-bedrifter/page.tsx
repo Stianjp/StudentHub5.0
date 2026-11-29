@@ -1,3 +1,5 @@
+import { formatEventTiming } from "@/lib/event-dates";
+import { SC27_TIMING, SC27_SLUG } from "@/lib/student-connect-2027";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PartnerInquiryForm } from "@/components/hovedside/partner-inquiry-form";
@@ -59,6 +61,7 @@ export default async function ForBedrifterPage() {
   ]);
   const { upcoming } = splitWebsiteEvents(events);
   const featuredEvents = upcoming.slice(0, 2);
+  const sc27 = events.find(event => event.slug === SC27_SLUG);
 
   return (
     <>
@@ -76,15 +79,16 @@ export default async function ForBedrifterPage() {
       {/* ── Gradient stripe ──────────────────────────────────── */}
       <div className="h-2 bg-gradient-to-r from-secondary via-pink to-purple" />
 
-      <SectionWrapper>
+      {sc27 ? <SectionWrapper>
         <div className="mx-auto max-w-2xl rounded-[28px] bg-mist/40 p-6 ring-1 ring-primary/10 md:p-8">
           <p className="text-xs font-bold uppercase tracking-widest text-secondary">Sneak peek</p>
           <h2 className="mt-2 text-3xl font-bold text-primary">Student Connect 2027</h2>
-          <p className="mt-3 font-semibold text-primary">Late October 2027 · More info coming.</p>
+          <p className="mt-3 font-semibold text-primary">{formatEventTiming(sc27?.starts_at, sc27?.timing_label ?? SC27_TIMING)} · {sc27?.location || "Location to be announced"}</p>
           <p className="mt-3 text-sm text-ink/70">Get contacted when registration opens.</p>
           <StudentConnectInterestForm />
+          <Link href="/studentconnect2027" className="mt-5 inline-block font-semibold text-primary underline underline-offset-4">Explore Student Connect 2027</Link>
         </div>
-      </SectionWrapper>
+      </SectionWrapper> : null}
 
       {/* ── Contact form ────────────────────────────────────── */}
       <SectionWrapper>
@@ -112,7 +116,7 @@ export default async function ForBedrifterPage() {
                 className="rounded-2xl bg-white/5 p-8 ring-1 ring-white/10"
               >
                 <p className="text-sm font-bold uppercase tracking-wider text-secondary">
-                  {formatWebsiteEventMonth(event.starts_at)}
+                  {formatWebsiteEventMonth(event.starts_at, event.timing_label)}
                 </p>
                 <h3 className="mt-2 text-2xl font-bold text-surface">
                   {event.name}

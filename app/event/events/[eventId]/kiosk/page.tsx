@@ -12,6 +12,8 @@ export default async function EventKioskPage({ params }: PageProps) {
   const { eventId } = await params;
   const [event, registrations] = await Promise.all([getEvent(eventId), getEventCompanies(eventId)]);
 
+  if (event.student_registration_open === false) return <section className="p-6"><h1 className="text-2xl font-bold">{event.name}</h1><p>Student registration opens later.</p></section>;
+
   const companies = registrations.map((registration) => ({
     id: registration.company_id,
     name: registration.company.name,

@@ -327,7 +327,7 @@ export default async function EventCatalogPage({
                   <Select name="kind" defaultValue={a?.kind ?? "item"}>
                     <option value="item">Utstyr / servering</option>
                     <option value="attendee_ticket">
-                      Ansattbilletter (én type per event)
+                      Ansattbilletter / personellvariant
                     </option>
                   </Select>
                 </label>
@@ -339,6 +339,20 @@ export default async function EventCatalogPage({
                   />
                   Aktivt tillegg
                 </label>
+                <label>Maks ekstra antall<Input name="maxQuantity" type="number" min={0} max={10000} defaultValue={a?.max_quantity ?? 10000} /></label>
+                {a?.capacity != null ? <p>Kapasitet: {a.capacity}. Maskinsponsing er et internt utkast og kan ikke aktiveres ennå.</p> : null}
+                {a?.package_options ? <fieldset className="grid gap-4 rounded-xl border border-primary/20 p-4 md:col-span-2">
+                  <legend className="px-2 font-bold">Priser og grenser per pakke</legend>
+                  <input type="hidden" name="optionsConfigured" value="1" />
+                  {packages?.map(pkg => {
+                    const option = a.package_options?.[pkg.package_key];
+                    return <div key={pkg.id} className="grid gap-3 md:grid-cols-3">
+                      <p className="font-bold">{pkg.public_name}</p>
+                      <label>Pris (kr, tomt = ikke til salgs)<Input name={`optionPrice:${pkg.package_key}`} type="number" min={0} step="0.01" defaultValue={option?.price_ore == null ? "" : option.price_ore/100} /></label>
+                      <label>Maks ekstra antall<Input name={`optionMax:${pkg.package_key}`} type="number" min={0} max={10000} defaultValue={option?.max_quantity ?? 0} /></label>
+                    </div>;
+                  })}
+                </fieldset> : null}
                 <Button type="submit">
                   {a ? "Lagre tillegg" : "Opprett tillegg"}
                 </Button>

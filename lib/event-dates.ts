@@ -41,3 +41,13 @@ export function campaignStatus(
     return "Stengt";
   return "Åpen";
 }
+
+/** An unconfirmed event never gets a synthetic date. */
+export function formatEventTiming(value: string | null | undefined, label?: string | null, locale = "en-GB") {
+  if (!value) return label?.trim() || "Date and time to be announced";
+  return new Intl.DateTimeFormat(locale, { timeZone: "Europe/Oslo", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(value));
+}
+
+export function isCampaignOpen(campaign: { is_published: boolean; opens_at: string | null; closes_at: string | null }, now = Date.now()) {
+  return campaign.is_published && (!campaign.opens_at || Date.parse(campaign.opens_at) <= now) && (!campaign.closes_at || Date.parse(campaign.closes_at) >= now);
+}

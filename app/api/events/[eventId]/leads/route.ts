@@ -1,8 +1,13 @@
+import { assertStudentRegistrationOpen } from "@/lib/event-registration-availability";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { getOrCreateStudentByEmail } from "@/lib/student";
-import { createLead, filterExistingCompanyIds, upsertConsentForStudent } from "@/lib/lead";
+import {
+  createLead,
+  filterExistingCompanyIds,
+  upsertConsentForStudent,
+} from "@/lib/lead";
 
 const payloadSchema = z.object({
   email: z.string().email(),
@@ -20,6 +25,14 @@ export async function POST(
   { params }: { params: Promise<{ eventId: string }> },
 ) {
   const { eventId } = await params;
+  try {
+    await assertStudentRegistrationOpen(eventId);
+  } catch {
+    return NextResponse.json(
+      { error: "Student registration is not available." },
+      { status: 403 },
+    );
+  }
   const body = await request.json().catch(() => ({}));
   const parsed = payloadSchema.safeParse(body);
 
@@ -37,10 +50,15 @@ export async function POST(
   const student = await getOrCreateStudentByEmail(parsed.data.email);
   const supabase = createAdminSupabaseClient();
   const now = new Date().toISOString();
-  const validCompanyIds = await filterExistingCompanyIds(parsed.data.companyIds);
+  const validCompanyIds = await filterExistingCompanyIds(
+    parsed.data.companyIds,
+  );
 
   if (validCompanyIds.length === 0) {
-    return NextResponse.json({ error: "Bedriften finnes ikke lenger." }, { status: 404 });
+    return NextResponse.json(
+      { error: "Bedriften finnes ikke lenger." },
+      { status: 404 },
+    );
   }
 
   const leadPromises = validCompanyIds.map(async (companyId) => {
@@ -81,5 +99,8 @@ export async function POST(
 
   await Promise.all(leadPromises);
 
-  return NextResponse.json({ ok: true, companies: validCompanyIds.length }, { status: 201 });
+  return NextResponse.json(
+    { ok: true, companies: validCompanyIds.length },
+    { status: 201 },
+  );
 }

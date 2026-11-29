@@ -58,7 +58,7 @@ export default async function CompanyLeadPage({ params }: LeadPageProps) {
     : null;
   const hasDetailedLeadAccess = leadRegistration
     ? hasLeadDetailsAccessForRegistration(leadRegistration)
-    : registrations.some((registration) => hasLeadDetailsAccessForRegistration(registration));
+    : !leadRow.event_id && registrations.some((registration) => registration.catalog_version !== 2 && hasLeadDetailsAccessForRegistration(registration));
 
   if (!hasDetailedLeadAccess) {
     return (
@@ -73,7 +73,12 @@ export default async function CompanyLeadPage({ params }: LeadPageProps) {
     .select("*")
     .eq("company_id", companyId)
     .eq("student_id", leadRow.student_id)
+    .eq("event_id", leadRow.event_id ?? "00000000-0000-0000-0000-000000000000")
     .maybeSingle();
+
+  if (leadRegistration?.catalog_version === 2 && !consent?.consent) {
+    return <Card>Studenten har ikke samtykket til kontakt for dette arrangementet.</Card>;
+  }
 
   const [{ data: student }, { data: event }] = await Promise.all([
     leadRow.student_id

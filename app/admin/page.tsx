@@ -1,3 +1,4 @@
+import { formatEventTiming } from "@/lib/event-dates";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -90,7 +91,7 @@ export default async function AdminOverviewPage() {
               <li key={event.id} className="flex flex-col gap-1 rounded-xl border border-primary/10 bg-primary/5 px-4 py-3 md:flex-row md:items-center md:justify-between">
                 <div>
                   <p className="font-semibold text-primary">{event.name}</p>
-                  <p className="text-xs text-ink/70">{new Date(event.starts_at).toLocaleDateString("nb-NO")}</p>
+                  <p className="text-xs text-ink/70">{formatEventTiming(event.starts_at)}</p>
                 </div>
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-primary/70">
                   <span>{event.companyCount} bedrifter</span>

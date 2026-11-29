@@ -1,3 +1,4 @@
+import { assertStudentRegistrationOpen } from "@/lib/event-registration-availability";
 import { NextResponse } from "next/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createRouteSupabaseClient } from "@/lib/supabase/route";
@@ -105,6 +106,9 @@ async function createTicket(payload: {
 
 export async function POST(request: Request, context: RouteContext) {
   const { eventId } = await context.params;
+  try { await assertStudentRegistrationOpen(eventId); } catch {
+    return NextResponse.json({ message: "Student registration is not available." }, { status: 403 });
+  }
   const admin = createAdminSupabaseClient();
   const routeSupabase = createRouteSupabaseClient();
   const body = await request.json().catch(() => null);

@@ -41,8 +41,9 @@ export async function GET() {
   if (!hasDetailedLeadAccess) {
     return NextResponse.json({ error: "Eksport krever Gull/Platinum eller ekstra Leads-tilgang." }, { status: 403 });
   }
-  const leads = (await getCompanyLeads(company.id)).filter(({ lead }) =>
-    lead.event_id ? (leadAccessByEvent.get(lead.event_id) ?? false) : hasDetailedLeadAccess,
+  const catalog2Events = new Set(registrations.filter(r => r.catalog_version === 2).map(r => r.event_id));
+  const leads = (await getCompanyLeads(company.id)).filter(({ lead, consent }) =>
+    lead.event_id ? Boolean(leadAccessByEvent.get(lead.event_id) && (!catalog2Events.has(lead.event_id) || consent?.consent)) : registrations.some(r => r.catalog_version !== 2 && hasLeadDetailsAccessForRegistration(r)),
   );
   const typedLeads = leads as Array<{
     lead: {

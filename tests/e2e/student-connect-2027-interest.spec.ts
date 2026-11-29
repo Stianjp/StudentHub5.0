@@ -13,7 +13,7 @@ test("registration landing explains approvals and offers the interest form", asy
 test("partners page previews the date and offers the same interest form", async ({ page }) => {
   await page.goto("/hovedside/partners");
   await expect(page.getByRole("heading", { name: "Student Connect 2027" })).toBeVisible();
-  await expect(page.getByText("Late October 2027 · More info coming.")).toBeVisible();
+  await expect(page.getByText("Mid or late October 2027 · Location to be announced.")).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Company name" })).toBeVisible();
   await expect(page.getByRole("checkbox", { name: /I agree to be contacted/ })).not.toBeChecked();
 });

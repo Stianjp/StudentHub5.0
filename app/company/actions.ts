@@ -56,11 +56,14 @@ async function ensureOpportunityAccess(companyId: string, opportunityType: "job"
   const supabase = createAdminSupabaseClient();
   const { data, error } = await supabase
     .from("event_companies")
-    .select("package, can_publish_jobs, can_publish_thesis")
+    .select("package, can_publish_jobs, can_publish_thesis, catalog_version, benefits_approved, publishing_until")
     .eq("company_id", companyId);
 
   if (error) throw error;
   const registrations = (data ?? []) as Array<{
+    catalog_version?: number;
+    benefits_approved?: boolean;
+    publishing_until?: string | null;
     package: string | null;
     can_publish_jobs?: boolean | null;
     can_publish_thesis?: boolean | null;
@@ -328,6 +331,9 @@ export async function signupForEvent(formData: FormData) {
   }
 
   const { supabase, company, user } = await getCompanyContext();
+  const { data: targetEvent, error: targetError } = await supabase.from("events").select("slug").eq("id", parsed.data.eventId).single();
+  if (targetError) throw targetError;
+  if (targetEvent.slug === "student-connect-2027") throw new Error("Use the Student Connect 2027 page on eventregister to select your package when registration opens.");
   const now = new Date().toISOString();
 
   const { data: registration, error: upsertError } = await supabase

@@ -57,7 +57,7 @@ export async function EventPublication({
           </h3>
           {c ? (
             <p>
-              Status: {campaignStatus(event.is_active, c)}.{" "}
+              Status: {c.preview_published && !c.is_published ? "Forhåndsvisning — påmelding stengt" : campaignStatus(event.is_active, c)}.{" "}
               <a
                 className="underline"
                 href={`https://eventregister.oslostudenthub.no/${c.slug}`}
@@ -81,6 +81,7 @@ export async function EventPublication({
             />
             Vis på nettsiden
           </label>
+          <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name="preview" defaultChecked={Boolean(c?.preview_published)} />Vis forhåndsvisning på eventregister (uten påmelding)</label>
           <label className="flex min-h-11 items-center gap-2">
             <input
               type="checkbox"

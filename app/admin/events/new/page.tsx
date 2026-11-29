@@ -49,13 +49,14 @@ export default async function AdminNewEventPage({ searchParams }: PageProps) {
             Lokasjon
             <Input name="location" placeholder="Oslo Kongressenter" />
           </label>
+          <label className="text-sm font-semibold text-primary md:col-span-2">Foreløpig tidspunkt (brukes når dato ikke er bestemt)<Input name="timingLabel" maxLength={160}  /></label>
           <label className="text-sm font-semibold text-primary">
             Start
-            <Input name="startsAt" type="datetime-local" required />
+            <Input name="startsAt" type="datetime-local" />
           </label>
           <label className="text-sm font-semibold text-primary">
             Slutt
-            <Input name="endsAt" type="datetime-local" required />
+            <Input name="endsAt" type="datetime-local" />
           </label>
           <label className="text-sm font-semibold text-primary md:col-span-2">
             Beskrivelse

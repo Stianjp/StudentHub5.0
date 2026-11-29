@@ -1131,8 +1131,9 @@ export async function upsertEvent(input: {
   description?: string | null;
   location?: string | null;
   registration_form_url?: string | null;
-  starts_at: string;
-  ends_at: string;
+  timing_label?: string | null;
+  starts_at: string | null;
+  ends_at: string | null;
   is_active: boolean;
 }) {
   let supabase = await createServerSupabaseClient();
