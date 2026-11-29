@@ -356,6 +356,11 @@ async function fetchPublicRegistrationCampaignDetail(
     return null;
   }
 
+  // Closed SC27 previews expose only event information and the interest form.
+  if (!options.includeClosed && slug === SC27_SLUG && !isCampaignOpen(typedCampaign)) {
+    return { campaign: typedCampaign, packages: [], stands: [], addons: [] };
+  }
+
   const [{ data: packages, error: packagesError }, { data: stands, error: standsError }] = await Promise.all([
     supabase
       .from("event_registration_packages")

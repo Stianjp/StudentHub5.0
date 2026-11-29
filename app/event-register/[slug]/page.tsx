@@ -1,6 +1,5 @@
 import Image from "next/image";
 import { StudentConnectInterestForm } from "@/components/student-connect-interest-form";
-import { StudentConnect2027Program } from "@/components/student-connect-2027-program";
 import { CampaignCatalog } from "@/components/event-register/campaign-catalog";
 import { SC27_SLUG, SC27_IMAGE } from "@/lib/student-connect-2027";
 import { formatEventTiming } from "@/lib/event-dates";
@@ -87,8 +86,7 @@ export default async function EventRegisterCampaignPage({ params }: PageProps) {
             <p className="mt-3">Leave your company details for an email when registration opens. This is an expression of interest, not a booking.</p>
             {slug === SC27_SLUG ? <StudentConnectInterestForm /> : null}
           </section>
-          {slug === SC27_SLUG ? <StudentConnect2027Program /> : null}
-          <CampaignCatalog packages={detail.packages} addons={detail.addons ?? []} />
+          {slug !== SC27_SLUG ? <CampaignCatalog packages={detail.packages} addons={detail.addons ?? []} /> : null}
         </> : <PublicRegistrationForm
           slug={slug}
           campaign={{

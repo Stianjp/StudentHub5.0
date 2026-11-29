@@ -31,6 +31,13 @@ function isStudentConnect2026(input: PublicRegistrationCopyInput) {
 }
 
 export function getPublicRegistrationCopy(input: PublicRegistrationCopyInput): PublicRegistrationCopy {
+  if (input.slug === "student-connect-2027") {
+    return {
+      title: normalizeText(input.publicTitle) || "Student Connect 2027",
+      subtitle: normalizeText(input.publicSubtitle) || null,
+      description: "Meet students and companies, discover career opportunities and explore real projects at Student Connect 2027.",
+    };
+  }
   if (isStudentConnect2026(input)) {
     return {
       title: "Student Connect 2026",

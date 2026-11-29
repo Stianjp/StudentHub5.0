@@ -79,7 +79,8 @@ it("publishes a readable preview without a fake date, an open registration or pu
   ).toHaveLength(1);
   expect(
     (await db.query("select * from event_registration_packages")).rows,
-  ).toHaveLength(3);
+  ).toHaveLength(0);
+  expect((await db.query("select * from event_addons")).rows).toHaveLength(0);
   expect(
     (
       await db.query(
@@ -108,6 +109,10 @@ it("opens only explicitly after time and place are set; validates quotes and res
     "update event_registration_campaigns set is_published=true where id=$1",
     [campaignId],
   );
+  await db.exec("set role anon");
+  expect((await db.query("select * from event_registration_packages")).rows).toHaveLength(3);
+  expect((await db.query("select * from event_addons where is_active")).rows.length).toBeGreaterThan(0);
+  await db.exec("reset role");
   const id = await submit();
   await db.query(
     "update event_registration_applications set status='approved',approved_package_id=requested_package_id where id=$1",

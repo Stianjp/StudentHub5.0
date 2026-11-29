@@ -8,7 +8,7 @@ test.beforeEach(async ({ request }) => {
   await request.post("http://localhost:4051/test/reset");
 });
 
-test("public previews show the timing, keep prices on eventregister, and collect only interest", async ({
+test("public previews show the timing, hide commercial details, and collect only interest", async ({
   page,
   request,
 }) => {
@@ -23,6 +23,8 @@ test("public previews show the timing, keep prices on eventregister, and collect
     page.getByRole("heading", { name: "Career marathon" }),
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Case pitch" })).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("up to ten companies");
+  await expect(page.locator("body")).not.toContainText("Companies choose one track");
   await expect(page.locator("body")).not.toContainText("18 500");
   await expect(page.locator("body")).not.toContainText("55 000");
   await page.goto("/hovedside/events");
@@ -33,15 +35,9 @@ test("public previews show the timing, keep prices on eventregister, and collect
   await expect(
     page.getByText("Registration opens later", { exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "First timer", exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Essential Pack", exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Platinum", exact: true }),
-  ).toBeVisible();
+  for (const text of ["Company packages", "First timer", "Essential Pack", "Platinum", "18 500", "27 500", "55 000", "Sponsor pizza", "Career marathon"]) {
+    await expect(page.locator("body")).not.toContainText(text);
+  }
   await expect(page.locator("body")).not.toContainText("Popcorn");
   await expect(page.locator("body")).not.toContainText("floor plan");
   await page
@@ -81,7 +77,7 @@ test("mobile preview reflows and interest form supports keyboard navigation", as
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/event-register/student-connect-2027");
   await expect(
-    page.getByRole("heading", { name: "Company packages" }),
+    page.getByRole("heading", { name: "Get contacted when registration opens" }),
   ).toBeVisible();
   expect(
     await page.evaluate(

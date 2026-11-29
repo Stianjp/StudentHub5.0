@@ -45,7 +45,7 @@ export default async function StudentConnect2027Page() {
         subtitle="Real conversations. New perspectives. Your next opportunity."
         backgroundImageSrc={SC27_IMAGE}
         backgroundImageAlt="Student Connect 2027"
-        ctaLabel={open ? "Register your company" : "Explore company packages"}
+        ctaLabel={open ? "Register your company" : "Notify me"}
         ctaHref={SC27_REGISTER_URL}
       />
       <SectionWrapper>
@@ -102,7 +102,7 @@ export default async function StudentConnect2027Page() {
               className="mt-6 inline-block font-semibold text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
               href={SC27_REGISTER_URL}
             >
-              Explore company packages and participation options
+              Notify me when company registration opens
             </Link>
           </section>
         </SectionWrapper>

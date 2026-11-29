@@ -42,5 +42,6 @@ export async function createSc27Database() {
     "utf8",
   );
   await db.exec(migration);
+  await db.exec(readFileSync("supabase/migrations/20261129190155_hide_sc27_catalog_until_registration_opens.sql", "utf8"));
   return db;
 }
