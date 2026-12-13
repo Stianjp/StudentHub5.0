@@ -38,14 +38,14 @@ export default async function Page() {
   const db = createAdminSupabaseClient();
   const { data, error } = await db
     .from("partner_ticket_requests")
-    .select("*,company:companies(name),event:events(name)")
+    .select("*,registration:event_companies(company:companies(name),event:events(name))")
     .order("created_at", { ascending: false });
-  if (error) throw error;
+  if (error) console.error("Loading partner ticket requests", error.code, error.message);
   const { data: events, error: eventError } = await db
     .from("events")
     .select("id,name,student_registration_open,ticket_limit")
     .order("created_at", { ascending: false });
-  if (eventError) throw eventError;
+  if (eventError) console.error("Loading ticket settings", eventError.code, eventError.message);
   type Row = {
     id: string;
     company_id: string;
@@ -54,8 +54,7 @@ export default async function Page() {
     unit_price_ore: number;
     billing_reference: string;
     status: string;
-    company: { name: string } | null;
-    event: { name: string } | null;
+    registration: { company: { name: string } | null; event: { name: string } | null } | null;
   };
   return (
     <div className="grid gap-5">
@@ -64,6 +63,7 @@ export default async function Page() {
       </h1>
       <section className="grid gap-4">
         <h2 className="text-2xl font-bold">Åpne påmelding og sett kapasitet</h2>
+        {eventError && <p role="alert">Kunne ikke hente påmeldingsinnstillingene.</p>}
         {(events ?? []).map(
           (event: {
             id: string;
@@ -108,13 +108,14 @@ export default async function Page() {
         Godkjenning øker kvoten én gang. Godkjente forespørsler er grunnlag for
         manuell fakturering.
       </p>
+      {error && <p role="alert">Kunne ikke hente billettforespørslene.</p>}
       {((data ?? []) as Row[]).map((r) => (
         <article
           className="grid gap-3 rounded-xl bg-white p-5 text-[#140249]"
           key={r.id}
         >
           <h2 className="text-xl font-bold">
-            {r.company?.name} · {r.event?.name}
+            {r.registration?.company?.name} · {r.registration?.event?.name}
           </h2>
           <p>
             {r.quantity} billetter × {r.unit_price_ore / 100} kr ={" "}
