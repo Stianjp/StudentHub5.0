@@ -9,6 +9,23 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      partner_ticket_requests: {
+        Row: {id:string;event_id:string;company_id:string;requested_by:string;quantity:number;unit_price_ore:number;addon_id:string;billing_reference:string;status:string;decided_by:string|null;decided_at:string|null;created_at:string};
+        Insert: {id:string;event_id:string;company_id:string;requested_by:string;quantity:number;unit_price_ore:number;addon_id:string;billing_reference:string};
+        Update: {status?:string;decided_by?:string;decided_at?:string}; Relationships: [];
+      };
+      event_student_interests: {
+        Row: { event_id: string; company_id: string; student_id: string; created_at: string };
+        Insert: { event_id: string; company_id: string; student_id: string; created_at?: string };
+        Update: { company_id?: string };
+        Relationships: [];
+      };
+      stand_conversations: {
+        Row: { id: string; event_id: string; company_id: string; recorded_by: string; occurred_at: string; spoken: boolean; relevant: boolean; removed: boolean; revision: number; created_at: string };
+        Insert: { id: string; event_id: string; company_id: string; recorded_by: string; occurred_at: string; spoken?: boolean; relevant?: boolean; removed?: boolean; revision?: number; created_at?: string };
+        Update: { relevant?: boolean; removed?: boolean; revision?: number };
+        Relationships: [];
+      };
       student_connect_2027_interest: {
         Row: {
           id: string;
@@ -1992,6 +2009,15 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      stand_conversation_metrics: {Args:{p_company_id:string;p_event_id:string};Returns:{total:number;spoken:number;relevant:number}};
+      decide_partner_ticket_request: {Args:{p_id:string;p_admin_id:string;p_approve:boolean};Returns:undefined};
+      issue_partner_ticket: {Args:{p_user_id:string;p_event_id:string;p_company_id:string;p_name:string;p_email:string};Returns:Database["public"]["Tables"]["event_tickets"]["Row"]};
+      reserve_personal_ticket: { Args: { p_user_id: string; p_event_id: string; p_company_ids: string[] }; Returns: Database["public"]["Tables"]["event_tickets"]["Row"] };
+      cancel_personal_ticket: { Args: { p_user_id: string; p_ticket_id: string }; Returns: undefined };
+      save_stand_conversation: {
+        Args: { p_id: string; p_event_id: string; p_company_id: string; p_occurred_at: string; p_spoken: boolean; p_relevant: boolean; p_removed: boolean; p_revision: number };
+        Returns: undefined;
+      };
       set_event_publication_preview: { Args: { event_uuid: string; campaign_uuid: string | null; website: boolean; registration: boolean; opening: string | null; closing: string | null; unpublish: boolean; preview: boolean }; Returns: undefined };
       set_event_publication: { Args: { event_uuid: string; campaign_uuid: string | null; website: boolean; registration: boolean; opening: string | null; closing: string | null; unpublish: boolean }; Returns: undefined };
       copy_event_catalog: { Args: { source_campaign: string; target_campaign: string }; Returns: undefined };

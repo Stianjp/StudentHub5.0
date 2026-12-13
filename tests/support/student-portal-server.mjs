@@ -16,7 +16,7 @@ function reset() {
   tables = {
     profiles: [{ id: user.id, role: "student", full_name: "Ada Student" }, { id: adminUser.id, role: "admin" }, { id: companyUser.id, role: "company" }],
     company_users: [{ id: id(5), user_id: companyUser.id, company_id: id(10), approved_at: "2026-01-01" }],
-    events: [], event_companies: [], stand_visits: [], company_user_requests: [], event_tickets: [],
+    event_student_interests: [], stand_conversations: [], partner_ticket_requests: [], event_addons: [], events: [], event_companies: [], stand_visits: [], company_user_requests: [], event_tickets: [],
     students: [{ id: id(2), user_id: user.id, email: user.email, full_name: "Ada Student", school: "UiO", study_program: "Data/IT", study_level: "Bachelor", study_year: 2, phone: null, about: null, work_style: null, social_profile: null, team_size: null, liked_company_ids: [id(11), id(15)], interests: [], job_types: [], values: [], preferred_locations: [], willing_to_relocate: false, created_at: "2026-01-01T00:00:00Z" }],
     companies,
     event_registration_campaigns: [{ id: id(30), slug: "student-connect-2026" }],

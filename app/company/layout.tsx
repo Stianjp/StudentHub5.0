@@ -4,6 +4,8 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getCompanyAccessStatus, getOrCreateCompanyForUser } from "@/lib/company";
 
 const nav = [
+  { href: "/company/tickets", label: "Billetter" },
+  { href: "/company/conversations", label: "Standbesøk" },
   { href: "/company/onboarding", label: "Registrering" },
   { href: "/company", label: "Dashboard", exact: true },
   { href: "/company/representation", label: "Representasjon" },

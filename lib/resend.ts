@@ -187,6 +187,7 @@ export async function sendTransactionalEmail({
           contentType: attachment.contentType ?? undefined,
         })),
       });
+      if (response.error) throw new Error(response.error.message);
       providerMessageId = response.data?.id ?? null;
       status = "sent";
     } catch (error) {
@@ -284,7 +285,8 @@ export async function sendBulkEmail({
             contentType: attachment.contentType ?? undefined,
           })),
         });
-        providerMessageId = response.data?.id ?? null;
+        if (response.error) throw new Error(response.error.message);
+      providerMessageId = response.data?.id ?? null;
         status = "sent";
         sent++;
       } catch (error) {

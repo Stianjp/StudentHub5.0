@@ -2,6 +2,7 @@ import { PortalShell } from "@/components/layouts/portal-shell";
 import { requireRole } from "@/lib/auth";
 
 const nav = [
+  { href: "/admin/ticket-requests", label: "Billettforespørsler" },
   { href: "/admin", label: "Oversikt", exact: true },
   {
     href: "/admin/companies",

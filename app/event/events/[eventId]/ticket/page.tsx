@@ -37,7 +37,7 @@ export default async function EventTicketPage({ params }: TicketPageProps) {
           <p className="text-xs font-bold uppercase tracking-[0.28em] text-secondary">Ny flyt</p>
           <h2 className="text-2xl font-bold text-primary">Logg inn og gå til studentprofilen din</h2>
           <p className="text-sm leading-relaxed text-ink/75">
-            Vi bruker nå en tredjeparts registrering for gratis billetter. Når du logger inn i studentportalen,
+            Oslo Student Hub utsteder gratis personlige billetter. Når du logger inn i studentportalen,
             kan du hente ut billetten og samtidig holde profilen din oppdatert.
           </p>
           <p className="text-sm leading-relaxed text-ink/75">

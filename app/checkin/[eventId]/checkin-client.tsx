@@ -184,14 +184,14 @@ export function CheckinClient({ eventId }: { eventId: string }) {
     await loadParticipants(filter, filter === "all");
   }
 
-  async function checkinAndPrint(ticketId: string) {
+  async function checkinAndPrint(ticketId: string, action: "checkin" | "undo" = "checkin") {
     const existing = results.find((row) => row.id === ticketId);
     setStatus("loading");
     setMessage(null);
     const response = await fetch(`/api/checkin/checkin`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ eventId, ticketId }),
+      body: JSON.stringify({ eventId, ticketId, action }),
     });
     if (!response.ok) {
       const payload = await response.json().catch(() => ({}));
@@ -200,7 +200,7 @@ export function CheckinClient({ eventId }: { eventId: string }) {
       return;
     }
     const payload = (await response.json()) as {
-      action?: "checked_in" | "reverted";
+      action?: "checked_in" | "reverted" | "already_checked_in";
       ticket?: TicketRow;
       print?: { payload: PrintPayload; job?: { jobId?: string; status?: string; error?: string } | null } | null;
     };
@@ -219,7 +219,7 @@ export function CheckinClient({ eventId }: { eventId: string }) {
       lastAutoQueryRef.current = "";
     }
     setStatus("success");
-    setMessage(payload.action === "reverted" ? "Innsjekk angret." : "Sjekk inn OK.");
+    setMessage(payload.action === "reverted" ? "Innsjekk angret." : payload.action === "already_checked_in" ? "Billetten er allerede sjekket inn." : "Sjekk inn OK.");
   }
 
   return (
@@ -292,7 +292,7 @@ export function CheckinClient({ eventId }: { eventId: string }) {
                   <Button
                     type="button"
                     variant={ticket.checked_in_at ? "danger" : "secondary"}
-                    onClick={() => checkinAndPrint(ticket.id)}
+                    onClick={() => { if (!ticket.checked_in_at || window.confirm("Vil du angre innsjekkingen?")) void checkinAndPrint(ticket.id, ticket.checked_in_at ? "undo" : "checkin"); }}
                   >
                     {ticket.checked_in_at ? "Angre innsjekk" : "Sjekk inn + print"}
                   </Button>

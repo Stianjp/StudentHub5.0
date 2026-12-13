@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { NextResponse } from "next/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -8,29 +9,37 @@ async function requireAdmin() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return false;
-  const { data: profile } = await supabase.from("profiles").select("id, role").eq("id" as never, user.id as never).maybeSingle();
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("id, role")
+    .eq("id" as never, user.id as never)
+    .maybeSingle();
   const typedProfile = profile as { role?: string } | null;
   return typedProfile?.role === "admin";
 }
 
-type Body = {
-  eventId: string;
-  ticketId: string;
-};
+const checkinSchema = z.object({
+  eventId: z.string().uuid(),
+  ticketId: z.string().uuid(),
+  action: z.enum(["checkin", "undo"]).default("checkin"),
+});
 
 export async function POST(request: Request) {
   const isAdmin = await requireAdmin();
   if (!isAdmin) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
-  const body = (await request.json().catch(() => null)) as Body | null;
-  const eventId = body?.eventId?.trim();
-  const ticketId = body?.ticketId?.trim();
+  const parsed = checkinSchema.safeParse(
+    await request.json().catch(() => null),
+  );
+  if (!parsed.success)
+    return NextResponse.json(
+      { error: "Ugyldig billett eller handling." },
+      { status: 400 },
+    );
+  const body = parsed.data;
+  const { eventId, ticketId } = body;
   const printAgentUrl = process.env.PRINT_AGENT_URL?.trim();
-
-  if (!eventId || !ticketId) {
-    return NextResponse.json({ error: "Event og ticket mangler." }, { status: 400 });
-  }
 
   const supabase = createAdminSupabaseClient();
   const now = new Date().toISOString();
@@ -41,10 +50,37 @@ export async function POST(request: Request) {
     .eq("event_id", eventId)
     .maybeSingle();
 
-  if (currentTicketError) return NextResponse.json({ error: currentTicketError.message }, { status: 500 });
-  if (!currentTicket) return NextResponse.json({ error: "Ticket ble ikke funnet." }, { status: 404 });
+  if (currentTicketError)
+    return NextResponse.json(
+      { error: currentTicketError.message },
+      { status: 500 },
+    );
+  if (!currentTicket)
+    return NextResponse.json(
+      { error: "Ticket ble ikke funnet." },
+      { status: 404 },
+    );
 
-  const shouldUndoCheckin = Boolean(currentTicket.checked_in_at);
+  if (body?.action && !["checkin", "undo"].includes(body.action))
+    return NextResponse.json({ error: "Ugyldig handling." }, { status: 400 });
+  const shouldUndoCheckin = body?.action === "undo";
+  if (!["active", "checked_in"].includes(currentTicket.status))
+    return NextResponse.json(
+      { error: "Billetten er ikke gyldig." },
+      { status: 409 },
+    );
+  if (!shouldUndoCheckin && currentTicket.checked_in_at)
+    return NextResponse.json({
+      ok: true,
+      action: "already_checked_in",
+      ticket: currentTicket,
+      print: null,
+    });
+  if (shouldUndoCheckin && !currentTicket.checked_in_at)
+    return NextResponse.json(
+      { error: "Billetten er ikke sjekket inn." },
+      { status: 409 },
+    );
 
   const { data: ticket, error } = await supabase
     .from("event_tickets")
@@ -55,10 +91,23 @@ export async function POST(request: Request) {
     })
     .eq("id", ticketId)
     .eq("event_id", eventId)
+    .eq("status", currentTicket.status)
+    .filter(
+      "checked_in_at",
+      shouldUndoCheckin ? "eq" : "is",
+      shouldUndoCheckin ? currentTicket.checked_in_at : null,
+    )
     .select("*")
-    .single();
+    .maybeSingle();
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error)
+    return NextResponse.json({ error: error.message }, { status: 500 });
+
+  if (!ticket)
+    return NextResponse.json(
+      { error: "Billetten ble oppdatert samtidig. Hent listen på nytt." },
+      { status: 409 },
+    );
 
   let student: {
     full_name: string | null;
@@ -71,17 +120,23 @@ export async function POST(request: Request) {
   if (ticket?.student_id) {
     const { data: studentRow } = await supabase
       .from("students")
-      .select("id, full_name, email, phone, study_program, study_level, study_year")
+      .select(
+        "id, full_name, email, phone, study_program, study_level, study_year",
+      )
       .eq("id", ticket.student_id)
       .maybeSingle();
     student = studentRow ?? null;
   }
 
   const name = student?.full_name ?? ticket.attendee_name ?? "";
-  const email = student?.email ?? ticket.attendee_email ?? "";
-  const phone = student?.phone ?? ticket.attendee_phone ?? "";
   const companyName = ticket.company_id
-    ? (await supabase.from("companies").select("name").eq("id", ticket.company_id).maybeSingle()).data?.name ?? ""
+    ? ((
+        await supabase
+          .from("companies")
+          .select("name")
+          .eq("id", ticket.company_id)
+          .maybeSingle()
+      ).data?.name ?? "")
     : "";
 
   const isCompanyTicket = Boolean(ticket.company_id);
@@ -94,7 +149,8 @@ export async function POST(request: Request) {
     companyName: companyName,
   };
 
-  let printJob: { jobId?: string; status?: string; error?: string } | null = null;
+  let printJob: { jobId?: string; status?: string; error?: string } | null =
+    null;
   if (printAgentUrl && !shouldUndoCheckin) {
     try {
       const response = await fetch(printAgentUrl, {
@@ -104,12 +160,21 @@ export async function POST(request: Request) {
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) {
-        printJob = { status: "failed", error: payload?.error ?? "Print-agent feilet." };
+        printJob = {
+          status: "failed",
+          error: payload?.error ?? "Print-agent feilet.",
+        };
       } else {
-        printJob = { jobId: payload?.jobId, status: payload?.status ?? "queued" };
+        printJob = {
+          jobId: payload?.jobId,
+          status: payload?.status ?? "queued",
+        };
       }
     } catch (error) {
-      printJob = { status: "failed", error: error instanceof Error ? error.message : "Ukjent print-feil." };
+      printJob = {
+        status: "failed",
+        error: error instanceof Error ? error.message : "Ukjent print-feil.",
+      };
     }
   }
 

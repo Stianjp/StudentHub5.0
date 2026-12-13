@@ -52,7 +52,7 @@ export default async function EventPage({ params }: EventPageProps) {
           <div className="grid gap-4 md:grid-cols-[1.2fr_0.8fr] md:items-center">
             <div className="grid gap-2">
               <p className="text-sm text-ink/75">
-                Billettregistreringen er flyttet til studentportalen og bruker nå en tredjeparts embed-løsning.
+                Hent din personlige QR-billett i studentportalen og velg bedrifter du ønsker å møte.
               </p>
               <p className="text-sm text-ink/75">
                 Hvis du allerede har en konto, logger du inn og går videre til profilen din for å hente billetten.

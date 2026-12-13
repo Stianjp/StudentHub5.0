@@ -1,4 +1,5 @@
 "use server";
+import QRCode from "qrcode";
 
 import { refreshEventPages } from "@/app/admin/event-management-actions";
 import { revalidatePath, revalidateTag } from "next/cache";
@@ -1111,8 +1112,7 @@ export async function resendTicketEmail(formData: FormData) {
 
     if (!email) throw new Error("Mangler e-post for billett.");
 
-    const ticketPayload = encodeURIComponent(ticket.ticket_number);
-    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${ticketPayload}`;
+    const qrImage = await QRCode.toBuffer(ticket.ticket_number, {width:400,margin:4});
 
     await sendTransactionalEmail({
       to: email,
@@ -1121,8 +1121,8 @@ export async function resendTicketEmail(formData: FormData) {
       html: `<p>Hei ${name},</p>
 <p>Her er billetten din til ${event?.name ?? "eventet"}.</p>
 <p>Billettnummer: <strong>${ticket.ticket_number}</strong></p>
-<p>Vis denne QR-koden i check-in:</p>
-<p><img src="${qrUrl}" alt="QR-kode" /></p>`,
+<p>Vis den vedlagte QR-koden ved inngangen.</p>`,
+      attachments: [{filename:"osh-billett.png",content:qrImage,contentType:"image/png"}],
       payload: {
         eventId: ticket.event_id,
         ticketNumber: ticket.ticket_number,

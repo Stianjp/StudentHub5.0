@@ -15,11 +15,7 @@ async function signIn(page: Page, next = "") {
 
 test.beforeEach(async ({ request, page }) => {
   await request.post(`${fixtureApi}/test/reset`);
-  // Never order tickets during tests. Most tests stub only this external script.
-  await page.route("https://registration.checkin.no/registration.loader.js", (route) => route.fulfill({
-    contentType: "application/javascript",
-    body: 'document.getElementById("checkin_registration").innerHTML = "<p>Ticket form test placeholder</p>";',
-  }));
+
 });
 
 for (const width of [320, 390, 430, 1280]) {
@@ -60,7 +56,7 @@ test("legacy dashboard sign-in and Google OAuth both land on Ticket", async ({ p
   await page.goto("/auth/sign-in?role=student&next=%2Fstudent%2Fdashboard");
   await page.getByRole("button", { name: "Continue with Google" }).click();
   await expect(page).toHaveURL(/\/student\/events$/);
-  await expect(page.getByRole("heading", { name: "Get your free ticket" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Arrangementer og billetter" })).toBeVisible();
 });
 
 test("participating company filters and favourite saves preserve hidden companies", async ({ page, request }) => {
@@ -116,13 +112,13 @@ test("profile, companies and consents reflow on small mobile screens", async ({ 
   }
 });
 
-test("real Checkin loader mounts on mobile without submitting a ticket", async ({ page }, testInfo) => {
-  await page.unroute("https://registration.checkin.no/registration.loader.js");
+test("OSH tickets replace Checkin on mobile", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page);
-  await expect.poll(() => page.locator("#checkin_registration").evaluate((element) => element.childElementCount), { timeout: 45_000 }).toBeGreaterThan(0);
-  await expect(page.locator("script[data-event-id='228140']")).toHaveCount(1);
-  await page.screenshot({ path: testInfo.outputPath("ticket-390.png"), fullPage: true });
+  await expect(page.getByRole("heading", { name: "Mine billetter" })).toBeVisible();
+  await expect(page.getByText("Du har ingen billetter ennå.")).toBeVisible();
+  await expect(page.locator('script[src*="checkin.no"]')).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath("osh-tickets-390.png"), fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
@@ -248,4 +244,38 @@ test("admin can create and publish a feedback form on the public landing", async
   await publicPage.reload();
   await expect(publicPage.locator("#skjemaer").getByRole("link", { name: /Test feedback/ })).toBeVisible();
   await visitor.close();
+});
+
+test("company counter retains offline clicks, syncs once and supports undo", async ({page,context,request},testInfo)=>{
+  await request.post(`${fixtureApi}/rest/v1/events`,{data:{id:id(90),name:"Testarrangement",is_active:true,student_registration_open:true}});
+  await request.post(`${fixtureApi}/rest/v1/event_companies`,{data:{id:id(91),event_id:id(90),company_id:id(10),event:{id:id(90),name:"Testarrangement"},goals:[],kpis:[]}});
+  const rows=new Map<string,{revision:number;spoken:boolean;relevant:boolean;removed:boolean}>();
+  await page.route("**/api/conversations**",async route=>{
+    if(route.request().method()==="POST"){
+      const item=route.request().postDataJSON();const previous=rows.get(item.id);
+      if(!previous||previous.revision<item.revision)rows.set(item.id,item);
+      await route.fulfill({json:{ok:true}});
+    }else{const active=[...rows.values()].filter(r=>!r.removed);await route.fulfill({json:{total:active.length,relevant:active.filter(r=>r.relevant).length,interested:7,spoken:active.filter(r=>r.spoken).length}});}
+  });
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("http://company.localhost:3012/auth/sign-in?role=company");
+  await page.getByLabel("Email",{exact:true}).fill("company@example.test");
+  await page.getByLabel("Password",{exact:true}).fill("Test-password-123!");
+  await page.locator("button[type=submit]").filter({hasText:"Sign in"}).click();
+  await expect(page).toHaveURL(/\/company$/);
+  await page.goto("http://company.localhost:3012/company/conversations");
+  await expect(page.getByRole("button",{name:"+ Svært relevant student",exact:true})).toBeEnabled();
+  await expect(page.getByText(/7 deltakere har valgt bedriften/)).toBeVisible();
+  await context.setOffline(true);
+  await page.getByRole("button",{name:"+ Svært relevant student",exact:true}).click();
+  await expect(page.getByText(/1 endringer venter/)).toBeVisible();
+  await context.setOffline(false);
+  await expect(page.getByText(/1 besøkende · 1 snakket med · 1 svært relevante/)).toBeVisible();
+  expect(rows.size).toBe(1);
+  await page.getByRole("button",{name:"Angre siste",exact:true}).click();
+  await expect(page.getByText(/0 besøkende · 0 snakket med · 0 svært relevante/)).toBeVisible();
+  expect(rows.size).toBe(1);
+  expect([...rows.values()][0].removed).toBe(true);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+  await page.screenshot({path:testInfo.outputPath("counter-390.png"),fullPage:true});
 });

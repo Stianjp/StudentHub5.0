@@ -27,7 +27,9 @@ function resolveBasePath(request: NextRequest) {
   const hostOverride = request.nextUrl.searchParams.get("host");
   const hostToUse = hostOverride ? `${hostOverride}.oslostudenthub.no` : host;
 
-  const target = HOST_TARGETS.find((entry) => hostToUse.startsWith(entry.match));
+  const target = HOST_TARGETS.find((entry) =>
+    hostToUse.startsWith(entry.match),
+  );
   return target?.basePath ?? null;
 }
 
@@ -36,6 +38,7 @@ function shouldBypass(pathname: string) {
     pathname.startsWith("/_next") ||
     pathname.startsWith("/api") ||
     pathname.startsWith("/auth") ||
+    pathname.startsWith("/account/") ||
     pathname === "/favicon.ico" ||
     pathname.startsWith("/public")
   );

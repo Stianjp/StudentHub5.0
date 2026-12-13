@@ -16,8 +16,6 @@ import { listActiveEvents } from "@/lib/events";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { updateCompanyEventGoals } from "@/app/company/actions";
 
-const STUDENT_CONNECT_CHECKIN_URL =
-  "https://event.checkin.no/228140/student-connect-2026";
 
 function packageVariant(pkg: string) {
   if (pkg === "platinum") return "success" as const;
@@ -121,12 +119,6 @@ export default async function CompanyEventsPage() {
               const packageLimit = registration.ordered_attendee_tickets ?? getCompanyAttendeeTicketLimit(registration.package);
               const extraAttendeeTickets = Math.max(registration.extra_attendee_tickets ?? 0, 0);
               const attendeeLimit = getCompanyAttendeeTicketAllowance(registration);
-              const employeeRegistrationUrl =
-                registration.event.slug === "student-connect-2026"
-                  ? STUDENT_CONNECT_CHECKIN_URL
-                  : isExternalHttpUrl(registration.event.registration_form_url)
-                    ? registration.event.registration_form_url
-                    : null;
               const standLevel = registration.registration_package_name ?? standLevelLabel(registration.stand_type, registration.package);
               const hasIncludedPremiumAccess =
                 registration.package === "gold" || registration.package === "platinum";
@@ -245,33 +237,7 @@ export default async function CompanyEventsPage() {
                         Pakken inkluderer {packageLimit} billetter, med {extraAttendeeTickets} ekstra.
                       </p>
                     ) : null}
-                    <p className="mt-3 text-sm text-ink/80">
-                      Påmelding av ansatte gjøres i Checkin.
-                    </p>
-                    {employeeRegistrationUrl ? (
-                      <a
-                        className="button-link mt-3 inline-flex text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2"
-                        href={employeeRegistrationUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        Meld på ansatte i Checkin
-                        <span className="sr-only"> (åpnes i en ny fane)</span>
-                      </a>
-                    ) : null}
-                    <div className="mt-4 space-y-2 border-t border-primary/10 pt-4 text-xs leading-relaxed text-ink/70">
-                      <p>
-                        Ønsker dere flere billetter, ta kontakt med{" "}
-                        <a className="font-semibold text-primary underline underline-offset-2" href="mailto:stian@oslostudenthub.no">
-                          stian@oslostudenthub.no
-                        </a>
-                        .
-                      </p>
-                      <p>
-                        Ekstra billetter til ansatte koster 1 000 kr eks. mva. og vil bli etterfakturert.
-                      </p>
-                      <p>Vennligst oppgi eventuelt ordrenummer ved bestilling av flere billetter.</p>
-                    </div>
+                    <Link className="button-link mt-3 inline-flex" href={`/company/tickets?eventId=${registration.event_id}`}>Administrer billetter og be om tillegg</Link>
                   </div>
                 </div>
               );
