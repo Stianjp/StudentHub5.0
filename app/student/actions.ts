@@ -90,7 +90,7 @@ export async function saveStudentProfile(formData: FormData) {
     email: formData.get("email"),
     phone: formData.get("phone"),
     school: formData.get("school"),
-    schoolOther: formData.get("schoolOther"),
+    schoolOther: formData.get("schoolOther") ?? undefined,
     studyProgram: formData.get("studyProgram"),
     studyLevel,
     studyYear,
@@ -107,7 +107,8 @@ export async function saveStudentProfile(formData: FormData) {
   });
 
   if (!parsed.success) {
-    throw new Error(parsed.error.issues.map((issue) => issue.message).join(", "));
+    const message = parsed.error.issues.map((issue) => issue.message).join(" ");
+    redirect(`/student?error=${encodeURIComponent(message)}`);
   }
 
   const likedCompanyIds = await filterExistingCompanyIds(parsed.data.likedCompanyIds);

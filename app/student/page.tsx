@@ -98,7 +98,7 @@ export default async function StudentProfilePage({ searchParams }: PageProps) {
       ) : null}
       {errorMessage ? (
         <Card className="border border-error/30 bg-error/10 text-sm text-error">
-          {decodeURIComponent(errorMessage)}
+          {errorMessage}
         </Card>
       ) : null}
 

@@ -86,6 +86,8 @@ test("participating company filters and favourite saves preserve hidden companie
 test("profile saves update dashboard completion to 100 percent", async ({ page }) => {
   await signIn(page);
   await page.goto("/student");
+  await page.locator('select[name="school"]').selectOption("UiO");
+  await expect(page.locator('[name="schoolOther"]')).toHaveCount(0);
   await page.getByLabel("Phone", { exact: true }).fill("12345678");
   await page.getByLabel("About me", { exact: true }).fill("I am a student interested in technology.");
   await page.getByLabel("Preferred work style", { exact: true }).fill("Hybrid");
